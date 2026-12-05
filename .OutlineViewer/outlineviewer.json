@@ -1,0 +1,16 @@
+{
+  "Clients": {"open": true},
+  "Connections": {"open": true},
+  "NetworkTables Settings": {
+    "mode": "Client",
+    "serverTeam": "localhost"
+  },
+  "Server": {"open": true},
+  "transitory": {
+    "Telemetry": {
+      "Intake": {"open": true},
+      "open": true
+    },
+    "photonvision": {"CamLeft": {"open": true}}
+  }
+}

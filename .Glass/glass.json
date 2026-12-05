@@ -1,0 +1,17 @@
+{
+  "NetworkTables Info": {
+    "Clients": {"open": true},
+    "Connections": {"open": true},
+    "Server": {
+      "Publishers": {"open": true},
+      "Subscribers": {"open": true},
+      "open": true
+    },
+    "visible": true
+  },
+  "NetworkTables Settings": {
+    "mode": "Server",
+    "port": 3940,
+    "serverTeam": "3940"
+  }
+}
