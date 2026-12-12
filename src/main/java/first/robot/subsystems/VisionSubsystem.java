@@ -171,12 +171,8 @@ public class VisionSubsystem extends SubsystemBase {
             Telemetry.log(key + "Connected", cam.camera.isConnected());
 
             // Process EVERY unread result so no frames are dropped
-            for (PhotonPipelineResult result : cam.camera.getAllUnreadResults()) {
-                cam.tagsVisible = result.getTargets().size();
-                cam.tagIds = result.getTargets().stream()
-                    .map(t -> String.valueOf(t.getFiducialId()))
-                    .collect(Collectors.joining(","));
-
+            List<PhotonPipelineResult> results = cam.camera.getAllUnreadResults();
+            for (PhotonPipelineResult result : results) {
                 Optional<EstimatedRobotPose> est = cam.estimator.estimateCoprocMultiTagPose(result);
                 if (est.isEmpty()) {
                     est = cam.estimator.estimateLowestAmbiguityPose(result); // single-tag fallback
@@ -194,6 +190,11 @@ public class VisionSubsystem extends SubsystemBase {
                 }
             }
 
+            // The dashboard only shows the newest frame, so older frames don't need this text
+            if (!results.isEmpty()) {
+                updateVisibleTags(cam, results.get(results.size() - 1));
+            }
+
             Telemetry.log(key + "TagsVisible", cam.tagsVisible);
             Telemetry.log(key + "TagIds", cam.tagIds);
             Telemetry.log(key + "Accepted", cam.accepted);
@@ -202,6 +203,13 @@ public class VisionSubsystem extends SubsystemBase {
 
         // Logged every loop: Telemetry.log does not auto-refresh like SmartDashboard.putData did
         Telemetry.log("Vision/Measurements", visionField);
+    }
+
+    private void updateVisibleTags(Cam cam, PhotonPipelineResult result) {
+        cam.tagsVisible = result.getTargets().size();
+        cam.tagIds = result.getTargets().stream()
+            .map(t -> String.valueOf(t.getFiducialId()))
+            .collect(Collectors.joining(","));
     }
 
     private boolean isAcceptable(EstimatedRobotPose est) {
@@ -223,7 +231,9 @@ public class VisionSubsystem extends SubsystemBase {
 
         if (targets.size() == 1) {
             PhotonTrackedTarget t = targets.get(0);
-            if (t.getPoseAmbiguity() > MAX_SINGLE_TAG_AMBIGUITY) {
+            double ambiguity = t.getPoseAmbiguity();
+            // PhotonVision reports a negative value when it could not calculate ambiguity
+            if (ambiguity < 0 || ambiguity > MAX_SINGLE_TAG_AMBIGUITY) {
                 return false;
             }
             if (t.getBestCameraToTarget().getTranslation().getNorm() > MAX_SINGLE_TAG_DIST_METERS) {

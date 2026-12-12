@@ -2,6 +2,7 @@ package first.robot.drive;
 
 import org.wpilib.math.util.MathUtil;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.command2.button.CommandXboxController;
 
 public final class ControllerHelper {
@@ -27,6 +28,25 @@ public final class ControllerHelper {
         return blend * x * x * x + (1.0 - blend) * x;
     }
    
+    /**
+     * Shapes both axes of one stick together.
+     *
+     * @return Shaped stick position with a length of at most 1.0
+     */
+    public static Translation2d shapeStick(double x, double y, double deadband, double blend) {
+        double magnitude = Math.hypot(x, y);
+        if (magnitude == 0.0) {
+            return new Translation2d();
+        }
+
+        // Limit the combined push so diagonals are never faster than straight ahead
+        double limitedMagnitude = Math.min(magnitude, 1.0);
+        double shapedMagnitude = modifyAxis(limitedMagnitude, deadband, blend);
+
+        // Keep the driver's direction and change only the strength
+        return new Translation2d(x / magnitude * shapedMagnitude, y / magnitude * shapedMagnitude);
+    }
+
     /**
      * Right-stick heading snapped to 0/90/180/270 degrees.
      * <p>

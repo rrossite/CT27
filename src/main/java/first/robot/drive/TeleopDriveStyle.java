@@ -6,6 +6,8 @@ import static org.wpilib.units.Units.RotationsPerSecond;
 import org.wpilib.command2.Command;
 import org.wpilib.command2.button.CommandXboxController;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
+import org.wpilib.math.kinematics.ChassisVelocities;
 
 import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
 import com.ctre.phoenix6.swerve.SwerveRequest;
@@ -98,7 +100,18 @@ public class TeleopDriveStyle {
     /** The command that drives the robot from the joysticks. Use it as the drivetrain default command. */
     public Command driveCommand() {
         return drivetrain.applyRequest(this::buildDriveRequest)
-                .beforeStarting(() -> slewLimiter.reset(0, 0)); // so the first loop does not jump to old speeds
+                .beforeStarting(this::resetSlewLimiterToCurrentSpeed);
+    }
+
+    private void resetSlewLimiterToCurrentSpeed() {
+        ChassisVelocities robotVelocity = drivetrain.getState().Velocity;
+
+        // Measured speed is robot-relative, but the limiter works in the driver's frame.
+        // Starting from it avoids a sudden slowdown when another drive command ends while moving.
+        Translation2d driverVelocity = new Translation2d(robotVelocity.vx, robotVelocity.vy)
+                .rotateBy(operatorHeading());
+
+        slewLimiter.reset(driverVelocity.getX(), driverVelocity.getY());
     }
 
     /** Slow robot-centric creep. Positive Y is robot-left. */
@@ -144,8 +157,10 @@ public class TeleopDriveStyle {
         double maxAngularRate = RotationsPerSecond.of(maxRotationRps.get()).in(RadiansPerSecond);
         double scaler = driverController.rightTrigger().getAsBoolean() ? slowModeScale.get() : 1.0;
 
-        double rawX = ControllerHelper.modifyAxis(-driverController.getLeftY(), leftDeadband.get(), leftBlend.get()) * maxSpeed * scaler;
-        double rawY = ControllerHelper.modifyAxis(-driverController.getLeftX(), leftDeadband.get(), leftBlend.get()) * maxSpeed * scaler;
+        Translation2d stick = ControllerHelper.shapeStick(
+                -driverController.getLeftY(), -driverController.getLeftX(), leftDeadband.get(), leftBlend.get());
+        double rawX = stick.getX() * maxSpeed * scaler;
+        double rawY = stick.getY() * maxSpeed * scaler;
         slewLimiter.calculate(rawX, rawY);
         double slewedX = slewLimiter.getX();
         double slewedY = slewLimiter.getY();

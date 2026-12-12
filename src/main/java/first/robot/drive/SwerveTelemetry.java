@@ -14,6 +14,9 @@ import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
 public class SwerveTelemetry {
     private final double MAX_SPEED;
 
+    private static final double DRAWING_PERIOD_SECONDS = 0.02;
+    private double lastDrawingTimestamp = 0.0;
+
     /* Table for swerve telemetry publishing */
     private final TelemetryTable swerveTelem = Telemetry.getTable("Swerve");
 
@@ -65,6 +68,14 @@ public class SwerveTelemetry {
         /* Also telemeterize the swerve drive state */
         swerveTelem.log("DriveState", state, state.getStruct());
 
+        // Dashboard drawings are only for people, so they don't need the full odometry rate
+        if (state.Timestamp - lastDrawingTimestamp >= DRAWING_PERIOD_SECONDS) {
+            lastDrawingTimestamp = state.Timestamp;
+            publishDrawings(state);
+        }
+    }
+
+    private void publishDrawings(SwerveDriveState state) {
         /* Telemeterize the pose to a Field2d */
         field.setRobotPose(state.Pose);
         swerveTelem.log("Pose", field);

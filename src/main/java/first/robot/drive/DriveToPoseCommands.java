@@ -47,6 +47,9 @@ public class DriveToPoseCommands {
     private static final double POSITION_TOLERANCE_METERS = 0.03;
     private static final double HEADING_TOLERANCE_DEGREES = 2.0;
     private static final double ALIGN_TIMEOUT_SECONDS = 1.5;
+    // TODO: team to confirm both values below on the real robot
+    private static final double ALIGN_MAX_ROTATION_DEGREES_PER_SECOND = 540; // same as pathfinding
+    private static final double ARRIVAL_SPEED_TOLERANCE_METERS_PER_SECOND = 0.1;
 
     private final CommandSwerveDrivetrain drivetrain;
     private final SwerveRequest.FieldCentricFacingAngle headingDriveRequest;
@@ -143,7 +146,9 @@ public class DriveToPoseCommands {
             Translation2d operatorVelocity = toOperatorFrame(new Translation2d(fieldVelocityX, fieldVelocityY));
             Rotation2d operatorTargetHeading = goalPose.getRotation().minus(drivetrain.getOperatorForwardDirection());
 
+            // The request is shared with teleop heading lock, so set the cap here instead of inheriting it
             return headingDriveRequest
+                    .withMaxAbsRotationalRate(Units.degreesToRadians(ALIGN_MAX_ROTATION_DEGREES_PER_SECOND))
                     .withVelocityX(operatorVelocity.getX())
                     .withVelocityY(operatorVelocity.getY())
                     .withTargetDirection(operatorTargetHeading);
@@ -182,8 +187,13 @@ public class DriveToPoseCommands {
         double headingErrorDegrees = Math.abs(
                 currentPose.getRotation().minus(goalPose.getRotation()).getDegrees());
 
+        ChassisVelocities velocity = drivetrain.getState().Velocity;
+        double speedMetersPerSecond = Math.hypot(velocity.vx, velocity.vy);
+
+        // The speed check keeps a robot that is only passing through from counting as arrived
         return distanceMeters < POSITION_TOLERANCE_METERS
-                && headingErrorDegrees < HEADING_TOLERANCE_DEGREES;
+                && headingErrorDegrees < HEADING_TOLERANCE_DEGREES
+                && speedMetersPerSecond < ARRIVAL_SPEED_TOLERANCE_METERS_PER_SECOND;
     }
 
     private Optional<Pose2d> findNearestSpotPose(List<ScoringSpot> spots) {

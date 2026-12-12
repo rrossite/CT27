@@ -76,7 +76,7 @@
  },
  "generationFeatures":[],
  "codegen":{
-  "root":"../C:/Users/zzd40d/FRC_projects/CT27-alpha7/src/main/deploy/choreo",
+  "root":null,
   "genVars":true,
   "genTrajData":true,
   "useChoreoLib":true

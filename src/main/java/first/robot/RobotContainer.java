@@ -21,6 +21,7 @@ import org.wpilib.math.util.MathUtil;
 import org.wpilib.tunable.Selectable;
 import org.wpilib.tunable.Tunables;
 
+import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
@@ -83,6 +84,7 @@ public class RobotContainer {
     // =====================================================================
     public RobotContainer() {
         registerNamedCommands();
+        Targets.validateSpots(); // a wrong tag ID would otherwise fail silently
         autoChooser = AutoBuilder.buildAutoChooser("Tests");
         Tunables.publish("Auto Mode", autoChooser);
 
@@ -149,6 +151,9 @@ public class RobotContainer {
     }
 
     private void configureTuningBindings() {
+        // SysId data is read from the CTRE log, so make sure it is recording
+        SignalLogger.start();
+
         // Choose which SysId routine to run from the dashboard
         sysIdChooser.addDefault("Translation (drive)", CommandSwerveDrivetrain.SysIdMode.TRANSLATION);
         sysIdChooser.add("Steer", CommandSwerveDrivetrain.SysIdMode.STEER);

@@ -1,6 +1,7 @@
 package first.robot.drive;
 
 import org.wpilib.driverstation.DriverStationErrors;
+import org.wpilib.system.Timer;
 import org.wpilib.telemetry.Telemetry;
 
 import com.ctre.phoenix6.StatusCode;
@@ -28,6 +29,7 @@ public class DrivetrainCurrentLimits {
     private static final int APPLY_ATTEMPTS = 3;
     private static final double CONFIG_TIMEOUT_SEC = 0.1;
     private static final double LIMIT_TOLERANCE = 0.01;
+    private static final double RETRY_DELAY_SECONDS = 5.0;
 
     private final CommandSwerveDrivetrain drivetrain;
 
@@ -45,6 +47,8 @@ public class DrivetrainCurrentLimits {
 
     /** True when the motors may not match the tunables (an edit is waiting, or the last write failed). */
     private boolean updatePending = false;
+
+    private final Timer timeSinceLastWrite = new Timer();
 
     public DrivetrainCurrentLimits(CommandSwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;
@@ -64,6 +68,7 @@ public class DrivetrainCurrentLimits {
 
         // If the write failed, keep trying from disabledPeriodic
         updatePending = !allSuccessful;
+        timeSinceLastWrite.restart();
     }
 
     /**
@@ -74,11 +79,15 @@ public class DrivetrainCurrentLimits {
         boolean driveEdited = driveLimits.anyTunableChanged();
         boolean steerEdited = steerLimits.anyTunableChanged();
 
-        if (driveEdited || steerEdited) {
+        boolean hasNewEdit = driveEdited || steerEdited;
+        if (hasNewEdit) {
             updatePending = true;
         }
 
-        if (updatePending) {
+        // A write to a missing motor blocks the robot loop, so failed writes are not retried every loop
+        boolean isRetryDue = timeSinceLastWrite.hasElapsed(RETRY_DELAY_SECONDS);
+
+        if (updatePending && (hasNewEdit || isRetryDue)) {
             applyNow();
         }
     }
