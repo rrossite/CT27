@@ -17,6 +17,7 @@ import org.wpilib.units.measure.Distance;
 import org.wpilib.units.measure.LinearVelocity;
 import org.wpilib.units.measure.MomentOfInertia;
 import org.wpilib.units.measure.Voltage;
+import org.wpilib.hardware.bus.CANPort;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
@@ -81,7 +82,7 @@ public class TunerConstants {
             new CurrentLimitsConfigs()
                 .withSupplyCurrentLimit(Amps.of(40))
                 .withSupplyCurrentLimitEnable(true)
-                .withStatorCurrentLimit(Amps.of(60))
+                .withStatorCurrentLimit(Amps.of(80))
                 .withStatorCurrentLimitEnable(true)
                 .withSupplyCurrentLowerLimit(Amps.of(30))   // Sustained current drop limit
                 .withSupplyCurrentLowerTime(Seconds.of(1.0)) // Time allowed at peak limit before dropping
@@ -102,7 +103,7 @@ public class TunerConstants {
 
     // CAN bus that the devices are located on;
     // All swerve devices must share the same CAN bus
-    public static final CANBus kCANBus = new CANBus("CAN_S2");
+    public static final CANBus kCANBus = new CANBus(CANPort.CAN_S2);
 
     // Measured robot speed (m/s) at 12 V applied output;
     // This is NOT the desired max robot speed - see MaxSpeed in RobotContainer instead;
@@ -115,7 +116,7 @@ public class TunerConstants {
 
     private static final double kDriveGearRatio = 6.03;
     private static final double kSteerGearRatio = 15.42857142857143;
-    private static final Distance kWheelRadius = Inches.of(2.167);
+    private static final Distance kWheelRadius = Inches.of(2);
 
     private static final boolean kInvertLeftSide = false;
     private static final boolean kInvertRightSide = true;

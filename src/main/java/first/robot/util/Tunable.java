@@ -22,6 +22,8 @@ public final class Tunable {
     private final double min;
     private final double max;
     private final TunableDouble tunable;
+    private double previousValue;
+
 
     /**
      * @param key name published to the WPILib Tunables system
@@ -35,6 +37,7 @@ public final class Tunable {
         }
 
         this.defaultValue = defaultValue;
+        previousValue = defaultValue;
         this.min = min;
         this.max = max;
 
@@ -60,18 +63,15 @@ public final class Tunable {
         return Math.clamp(value, min, max);
     }
 
-    /**
-     * Returns true once after the tunable has been changed.
-     *
-     * <p>The changed flag is cleared by this method.
-     */
-    public boolean hasChanged() {
-        if (!Robot.TUNING) {
-            return false;
-        }
 
-        boolean changed = tunable.hasChanged();
-        tunable.resetChanged();
+    /** Returns true if the value differs from what it was at the previous call. */
+    public boolean hasChanged() {
+        double currentValue = get();
+
+        // WPILib clears its own changed flag before our robot code can see it, so compare values instead
+        boolean changed = currentValue != previousValue;
+        previousValue = currentValue;
+
         return changed;
     }
 }

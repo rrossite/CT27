@@ -1,0 +1,550 @@
+diff --git a/gradlew b/gradlew
+old mode 100644
+new mode 100755
+diff --git a/src/main/deploy/choreo/A7_test.chor b/src/main/deploy/choreo/A7_test.chor
+index 4bb7a37..bc780aa 100644
+--- a/src/main/deploy/choreo/A7_test.chor
++++ b/src/main/deploy/choreo/A7_test.chor
+@@ -76,7 +76,7 @@
+  },
+  "generationFeatures":[],
+  "codegen":{
+-  "root":"../C:/Users/zzd40d/FRC_projects/CT27-alpha7/src/main/deploy/choreo",
++  "root":null,
+   "genVars":true,
+   "genTrajData":true,
+   "useChoreoLib":true
+diff --git a/src/main/deploy/pathplanner/Tests.path b/src/main/deploy/pathplanner/Tests.path
+deleted file mode 100644
+index 9cb675b..0000000
+--- a/src/main/deploy/pathplanner/Tests.path
++++ /dev/null
+@@ -1,234 +0,0 @@
+-{
+-  "waypoints": [
+-    {
+-      "anchorPoint": {
+-        "x": 7.855128995972278,
+-        "y": 3.8506658441888315
+-      },
+-      "prevControl": null,
+-      "nextControl": {
+-        "x": 9.51563917413549,
+-        "y": 3.864980587104032
+-      },
+-      "holonomicAngle": 0.0,
+-      "isReversal": false,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 9.673101346202692,
+-        "y": 4.909956819913639
+-      },
+-      "prevControl": {
+-        "x": 9.658786603287492,
+-        "y": 4.2657933887296355
+-      },
+-      "nextControl": {
+-        "x": 9.658786603287492,
+-        "y": 4.2657933887296355
+-      },
+-      "holonomicAngle": 0.0,
+-      "isReversal": true,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 9.744675060778693,
+-        "y": 3.278076127580827
+-      },
+-      "prevControl": {
+-        "x": 9.701730832033093,
+-        "y": 3.922239558764832
+-      },
+-      "nextControl": {
+-        "x": 9.701730832033093,
+-        "y": 3.922239558764832
+-      },
+-      "holonomicAngle": 0,
+-      "isReversal": true,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 7.855128995972278,
+-        "y": 3.8506658441888315
+-      },
+-      "prevControl": {
+-        "x": 9.071882143764288,
+-        "y": 3.879295330019232
+-      },
+-      "nextControl": {
+-        "x": 9.071882143764288,
+-        "y": 3.879295330019232
+-      },
+-      "holonomicAngle": 0,
+-      "isReversal": true,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": true,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 9.673101346202692,
+-        "y": 4.89564207699844
+-      },
+-      "prevControl": {
+-        "x": 9.687416089117892,
+-        "y": 4.222849159984035
+-      },
+-      "nextControl": {
+-        "x": 9.687416089117892,
+-        "y": 4.222849159984035
+-      },
+-      "holonomicAngle": 125.92486296979446,
+-      "isReversal": true,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 9.730360317863493,
+-        "y": 3.263761384665627
+-      },
+-      "prevControl": {
+-        "x": 9.748383531854783,
+-        "y": 4.107878917512221
+-      },
+-      "nextControl": {
+-        "x": 9.748383531854783,
+-        "y": 4.107878917512221
+-      },
+-      "holonomicAngle": -91.03738139006352,
+-      "isReversal": true,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 9.013854168059215,
+-        "y": 3.3824178174672146
+-      },
+-      "prevControl": {
+-        "x": 9.077332014313154,
+-        "y": 4.307380720024598
+-      },
+-      "nextControl": {
+-        "x": 9.077332014313154,
+-        "y": 4.307380720024598
+-      },
+-      "holonomicAngle": 59.62087398863161,
+-      "isReversal": true,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 8.315597859265894,
+-        "y": 3.3461447624649643
+-      },
+-      "prevControl": {
+-        "x": 8.415348760522082,
+-        "y": 3.863035796247031
+-      },
+-      "nextControl": {
+-        "x": 8.415348760522082,
+-        "y": 3.863035796247031
+-      },
+-      "holonomicAngle": -155.7255588655606,
+-      "isReversal": true,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    },
+-    {
+-      "anchorPoint": {
+-        "x": 7.84404814423664,
+-        "y": 3.863035796247031
+-      },
+-      "prevControl": {
+-        "x": 8.78714757429515,
+-        "y": 3.8086262137436555
+-      },
+-      "nextControl": null,
+-      "holonomicAngle": 0,
+-      "isReversal": false,
+-      "velOverride": null,
+-      "isLocked": false,
+-      "isStopPoint": false,
+-      "stopEvent": {
+-        "names": [],
+-        "executionBehavior": "parallel",
+-        "waitBehavior": "none",
+-        "waitTime": 0
+-      }
+-    }
+-  ],
+-  "maxVelocity": 2.0,
+-  "maxAcceleration": 3.0,
+-  "isReversed": null,
+-  "markers": [
+-    {
+-      "position": 3.4181818181818175,
+-      "names": [
+-        "marker"
+-      ]
+-    }
+-  ]
+-}
+\ No newline at end of file
+diff --git a/src/main/java/first/robot/RobotContainer.java b/src/main/java/first/robot/RobotContainer.java
+index d0cfc47..6c2573d 100644
+--- a/src/main/java/first/robot/RobotContainer.java
++++ b/src/main/java/first/robot/RobotContainer.java
+@@ -21,6 +21,7 @@ import org.wpilib.math.util.MathUtil;
+ import org.wpilib.tunable.Selectable;
+ import org.wpilib.tunable.Tunables;
+ 
++import com.ctre.phoenix6.SignalLogger;
+ import com.ctre.phoenix6.swerve.SwerveRequest;
+ import com.pathplanner.lib.auto.AutoBuilder;
+ import com.pathplanner.lib.auto.NamedCommands;
+@@ -83,6 +84,7 @@ public class RobotContainer {
+     // =====================================================================
+     public RobotContainer() {
+         registerNamedCommands();
++        Targets.validateSpots(); // a wrong tag ID would otherwise fail silently
+         autoChooser = AutoBuilder.buildAutoChooser("Tests");
+         Tunables.publish("Auto Mode", autoChooser);
+ 
+@@ -149,6 +151,9 @@ public class RobotContainer {
+     }
+ 
+     private void configureTuningBindings() {
++        // SysId data is read from the CTRE log, so make sure it is recording
++        SignalLogger.start();
++
+         // Choose which SysId routine to run from the dashboard
+         sysIdChooser.addDefault("Translation (drive)", CommandSwerveDrivetrain.SysIdMode.TRANSLATION);
+         sysIdChooser.add("Steer", CommandSwerveDrivetrain.SysIdMode.STEER);
+diff --git a/src/main/java/first/robot/drive/ControllerHelper.java b/src/main/java/first/robot/drive/ControllerHelper.java
+index c9e4d9b..4638da6 100644
+--- a/src/main/java/first/robot/drive/ControllerHelper.java
++++ b/src/main/java/first/robot/drive/ControllerHelper.java
+@@ -2,6 +2,7 @@ package first.robot.drive;
+ 
+ import org.wpilib.math.util.MathUtil;
+ import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.math.geometry.Translation2d;
+ import org.wpilib.command2.button.CommandXboxController;
+ 
+ public final class ControllerHelper {
+@@ -27,6 +28,25 @@ public final class ControllerHelper {
+         return blend * x * x * x + (1.0 - blend) * x;
+     }
+    
++    /**
++     * Shapes both axes of one stick together.
++     *
++     * @return Shaped stick position with a length of at most 1.0
++     */
++    public static Translation2d shapeStick(double x, double y, double deadband, double blend) {
++        double magnitude = Math.hypot(x, y);
++        if (magnitude == 0.0) {
++            return new Translation2d();
++        }
++
++        // Limit the combined push so diagonals are never faster than straight ahead
++        double limitedMagnitude = Math.min(magnitude, 1.0);
++        double shapedMagnitude = modifyAxis(limitedMagnitude, deadband, blend);
++
++        // Keep the driver's direction and change only the strength
++        return new Translation2d(x / magnitude * shapedMagnitude, y / magnitude * shapedMagnitude);
++    }
++
+     /**
+      * Right-stick heading snapped to 0/90/180/270 degrees.
+      * <p>
+diff --git a/src/main/java/first/robot/drive/DriveToPoseCommands.java b/src/main/java/first/robot/drive/DriveToPoseCommands.java
+index 481621f..a16b9f2 100644
+--- a/src/main/java/first/robot/drive/DriveToPoseCommands.java
++++ b/src/main/java/first/robot/drive/DriveToPoseCommands.java
+@@ -47,6 +47,9 @@ public class DriveToPoseCommands {
+     private static final double POSITION_TOLERANCE_METERS = 0.03;
+     private static final double HEADING_TOLERANCE_DEGREES = 2.0;
+     private static final double ALIGN_TIMEOUT_SECONDS = 1.5;
++    // TODO: team to confirm both values below on the real robot
++    private static final double ALIGN_MAX_ROTATION_DEGREES_PER_SECOND = 540; // same as pathfinding
++    private static final double ARRIVAL_SPEED_TOLERANCE_METERS_PER_SECOND = 0.1;
+ 
+     private final CommandSwerveDrivetrain drivetrain;
+     private final SwerveRequest.FieldCentricFacingAngle headingDriveRequest;
+@@ -143,7 +146,9 @@ public class DriveToPoseCommands {
+             Translation2d operatorVelocity = toOperatorFrame(new Translation2d(fieldVelocityX, fieldVelocityY));
+             Rotation2d operatorTargetHeading = goalPose.getRotation().minus(drivetrain.getOperatorForwardDirection());
+ 
++            // The request is shared with teleop heading lock, so set the cap here instead of inheriting it
+             return headingDriveRequest
++                    .withMaxAbsRotationalRate(Units.degreesToRadians(ALIGN_MAX_ROTATION_DEGREES_PER_SECOND))
+                     .withVelocityX(operatorVelocity.getX())
+                     .withVelocityY(operatorVelocity.getY())
+                     .withTargetDirection(operatorTargetHeading);
+@@ -182,8 +187,13 @@ public class DriveToPoseCommands {
+         double headingErrorDegrees = Math.abs(
+                 currentPose.getRotation().minus(goalPose.getRotation()).getDegrees());
+ 
++        ChassisVelocities velocity = drivetrain.getState().Velocity;
++        double speedMetersPerSecond = Math.hypot(velocity.vx, velocity.vy);
++
++        // The speed check keeps a robot that is only passing through from counting as arrived
+         return distanceMeters < POSITION_TOLERANCE_METERS
+-                && headingErrorDegrees < HEADING_TOLERANCE_DEGREES;
++                && headingErrorDegrees < HEADING_TOLERANCE_DEGREES
++                && speedMetersPerSecond < ARRIVAL_SPEED_TOLERANCE_METERS_PER_SECOND;
+     }
+ 
+     private Optional<Pose2d> findNearestSpotPose(List<ScoringSpot> spots) {
+diff --git a/src/main/java/first/robot/drive/DrivetrainCurrentLimits.java b/src/main/java/first/robot/drive/DrivetrainCurrentLimits.java
+index 91be118..2f6ecb4 100644
+--- a/src/main/java/first/robot/drive/DrivetrainCurrentLimits.java
++++ b/src/main/java/first/robot/drive/DrivetrainCurrentLimits.java
+@@ -1,6 +1,7 @@
+ package first.robot.drive;
+ 
+ import org.wpilib.driverstation.DriverStationErrors;
++import org.wpilib.system.Timer;
+ import org.wpilib.telemetry.Telemetry;
+ 
+ import com.ctre.phoenix6.StatusCode;
+@@ -28,6 +29,7 @@ public class DrivetrainCurrentLimits {
+     private static final int APPLY_ATTEMPTS = 3;
+     private static final double CONFIG_TIMEOUT_SEC = 0.1;
+     private static final double LIMIT_TOLERANCE = 0.01;
++    private static final double RETRY_DELAY_SECONDS = 5.0;
+ 
+     private final CommandSwerveDrivetrain drivetrain;
+ 
+@@ -46,6 +48,8 @@ public class DrivetrainCurrentLimits {
+     /** True when the motors may not match the tunables (an edit is waiting, or the last write failed). */
+     private boolean updatePending = false;
+ 
++    private final Timer timeSinceLastWrite = new Timer();
++
+     public DrivetrainCurrentLimits(CommandSwerveDrivetrain drivetrain) {
+         this.drivetrain = drivetrain;
+     }
+@@ -64,6 +68,7 @@ public class DrivetrainCurrentLimits {
+ 
+         // If the write failed, keep trying from disabledPeriodic
+         updatePending = !allSuccessful;
++        timeSinceLastWrite.restart();
+     }
+ 
+     /**
+@@ -74,11 +79,15 @@ public class DrivetrainCurrentLimits {
+         boolean driveEdited = driveLimits.anyTunableChanged();
+         boolean steerEdited = steerLimits.anyTunableChanged();
+ 
+-        if (driveEdited || steerEdited) {
++        boolean hasNewEdit = driveEdited || steerEdited;
++        if (hasNewEdit) {
+             updatePending = true;
+         }
+ 
+-        if (updatePending) {
++        // A write to a missing motor blocks the robot loop, so failed writes are not retried every loop
++        boolean isRetryDue = timeSinceLastWrite.hasElapsed(RETRY_DELAY_SECONDS);
++
++        if (updatePending && (hasNewEdit || isRetryDue)) {
+             applyNow();
+         }
+     }
+diff --git a/src/main/java/first/robot/drive/SwerveTelemetry.java b/src/main/java/first/robot/drive/SwerveTelemetry.java
+index 15b1ad2..d9a91bd 100644
+--- a/src/main/java/first/robot/drive/SwerveTelemetry.java
++++ b/src/main/java/first/robot/drive/SwerveTelemetry.java
+@@ -14,6 +14,9 @@ import com.ctre.phoenix6.swerve.SwerveDrivetrain.SwerveDriveState;
+ public class SwerveTelemetry {
+     private final double MAX_SPEED;
+ 
++    private static final double DRAWING_PERIOD_SECONDS = 0.02;
++    private double lastDrawingTimestamp = 0.0;
++
+     /* Table for swerve telemetry publishing */
+     private final TelemetryTable swerveTelem = Telemetry.getTable("Swerve");
+ 
+@@ -65,6 +68,14 @@ public class SwerveTelemetry {
+         /* Also telemeterize the swerve drive state */
+         swerveTelem.log("DriveState", state, state.getStruct());
+ 
++        // Dashboard drawings are only for people, so they don't need the full odometry rate
++        if (state.Timestamp - lastDrawingTimestamp >= DRAWING_PERIOD_SECONDS) {
++            lastDrawingTimestamp = state.Timestamp;
++            publishDrawings(state);
++        }
++    }
++
++    private void publishDrawings(SwerveDriveState state) {
+         /* Telemeterize the pose to a Field2d */
+         field.setRobotPose(state.Pose);
+         swerveTelem.log("Pose", field);
+diff --git a/src/main/java/first/robot/drive/TeleopDriveStyle.java b/src/main/java/first/robot/drive/TeleopDriveStyle.java
+index 02e6332..de5c899 100644
+--- a/src/main/java/first/robot/drive/TeleopDriveStyle.java
++++ b/src/main/java/first/robot/drive/TeleopDriveStyle.java
+@@ -6,6 +6,8 @@ import static org.wpilib.units.Units.RotationsPerSecond;
+ import org.wpilib.command2.Command;
+ import org.wpilib.command2.button.CommandXboxController;
+ import org.wpilib.math.geometry.Rotation2d;
++import org.wpilib.math.geometry.Translation2d;
++import org.wpilib.math.kinematics.ChassisVelocities;
+ 
+ import com.ctre.phoenix6.swerve.SwerveModule.DriveRequestType;
+ import com.ctre.phoenix6.swerve.SwerveRequest;
+@@ -98,7 +100,18 @@ public class TeleopDriveStyle {
+     /** The command that drives the robot from the joysticks. Use it as the drivetrain default command. */
+     public Command driveCommand() {
+         return drivetrain.applyRequest(this::buildDriveRequest)
+-                .beforeStarting(() -> slewLimiter.reset(0, 0)); // so the first loop does not jump to old speeds
++                .beforeStarting(this::resetSlewLimiterToCurrentSpeed);
++    }
++
++    private void resetSlewLimiterToCurrentSpeed() {
++        ChassisVelocities robotVelocity = drivetrain.getState().Velocity;
++
++        // Measured speed is robot-relative, but the limiter works in the driver's frame.
++        // Starting from it avoids a sudden slowdown when another drive command ends while moving.
++        Translation2d driverVelocity = new Translation2d(robotVelocity.vx, robotVelocity.vy)
++                .rotateBy(operatorHeading());
++
++        slewLimiter.reset(driverVelocity.getX(), driverVelocity.getY());
+     }
+ 
+     /** Slow robot-centric creep. Positive Y is robot-left. */
+@@ -144,8 +157,10 @@ public class TeleopDriveStyle {
+         double maxAngularRate = RotationsPerSecond.of(maxRotationRps.get()).in(RadiansPerSecond);
+         double scaler = driverController.rightTrigger().getAsBoolean() ? slowModeScale.get() : 1.0;
+ 
+-        double rawX = ControllerHelper.modifyAxis(-driverController.getLeftY(), leftDeadband.get(), leftBlend.get()) * maxSpeed * scaler;
+-        double rawY = ControllerHelper.modifyAxis(-driverController.getLeftX(), leftDeadband.get(), leftBlend.get()) * maxSpeed * scaler;
++        Translation2d stick = ControllerHelper.shapeStick(
++                -driverController.getLeftY(), -driverController.getLeftX(), leftDeadband.get(), leftBlend.get());
++        double rawX = stick.getX() * maxSpeed * scaler;
++        double rawY = stick.getY() * maxSpeed * scaler;
+         slewLimiter.calculate(rawX, rawY);
+         double slewedX = slewLimiter.getX();
+         double slewedY = slewLimiter.getY();
+diff --git a/src/main/java/first/robot/subsystems/VisionSubsystem.java b/src/main/java/first/robot/subsystems/VisionSubsystem.java
+index 94c7050..9758764 100644
+--- a/src/main/java/first/robot/subsystems/VisionSubsystem.java
++++ b/src/main/java/first/robot/subsystems/VisionSubsystem.java
+@@ -171,12 +171,8 @@ public class VisionSubsystem extends SubsystemBase {
+             Telemetry.log(key + "Connected", cam.camera.isConnected());
+ 
+             // Process EVERY unread result so no frames are dropped
+-            for (PhotonPipelineResult result : cam.camera.getAllUnreadResults()) {
+-                cam.tagsVisible = result.getTargets().size();
+-                cam.tagIds = result.getTargets().stream()
+-                    .map(t -> String.valueOf(t.getFiducialId()))
+-                    .collect(Collectors.joining(","));
+-
++            List<PhotonPipelineResult> results = cam.camera.getAllUnreadResults();
++            for (PhotonPipelineResult result : results) {
+                 Optional<EstimatedRobotPose> est = cam.estimator.estimateCoprocMultiTagPose(result);
+                 if (est.isEmpty()) {
+                     est = cam.estimator.estimateLowestAmbiguityPose(result); // single-tag fallback
+@@ -194,6 +190,11 @@ public class VisionSubsystem extends SubsystemBase {
+                 }
+             }
+ 
++            // The dashboard only shows the newest frame, so older frames don't need this text
++            if (!results.isEmpty()) {
++                updateVisibleTags(cam, results.get(results.size() - 1));
++            }
++
+             Telemetry.log(key + "TagsVisible", cam.tagsVisible);
+             Telemetry.log(key + "TagIds", cam.tagIds);
+             Telemetry.log(key + "Accepted", cam.accepted);
+@@ -204,6 +205,13 @@ public class VisionSubsystem extends SubsystemBase {
+         Telemetry.log("Vision/Measurements", visionField);
+     }
+ 
++    private void updateVisibleTags(Cam cam, PhotonPipelineResult result) {
++        cam.tagsVisible = result.getTargets().size();
++        cam.tagIds = result.getTargets().stream()
++            .map(t -> String.valueOf(t.getFiducialId()))
++            .collect(Collectors.joining(","));
++    }
++
+     private boolean isAcceptable(EstimatedRobotPose est) {
+         List<PhotonTrackedTarget> targets = est.targetsUsed;
+         if (targets.isEmpty()) {
+@@ -223,7 +231,9 @@ public class VisionSubsystem extends SubsystemBase {
+ 
+         if (targets.size() == 1) {
+             PhotonTrackedTarget t = targets.get(0);
+-            if (t.getPoseAmbiguity() > MAX_SINGLE_TAG_AMBIGUITY) {
++            double ambiguity = t.getPoseAmbiguity();
++            // PhotonVision reports a negative value when it could not calculate ambiguity
++            if (ambiguity < 0 || ambiguity > MAX_SINGLE_TAG_AMBIGUITY) {
+                 return false;
+             }
+             if (t.getBestCameraToTarget().getTranslation().getNorm() > MAX_SINGLE_TAG_DIST_METERS) {
