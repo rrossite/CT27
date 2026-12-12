@@ -7,7 +7,7 @@
         {
           "type": "path",
           "data": {
-            "pathName": "Left2Middle"
+            "pathName": "Round_Choreo.0"
           }
         }
       ]
@@ -15,5 +15,5 @@
   },
   "resetOdom": true,
   "folder": null,
-  "choreoAuto": false
+  "choreoAuto": true
 }

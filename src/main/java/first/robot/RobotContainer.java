@@ -85,7 +85,7 @@ public class RobotContainer {
     public RobotContainer() {
         registerNamedCommands();
         Targets.validateSpots(); // a wrong tag ID would otherwise fail silently
-        autoChooser = AutoBuilder.buildAutoChooser("Tests");
+        autoChooser = AutoBuilder.buildAutoChooser("None");
         Tunables.publish("Auto Mode", autoChooser);
 
         configureDriveBindings();
