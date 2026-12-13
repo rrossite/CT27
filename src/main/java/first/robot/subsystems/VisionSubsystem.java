@@ -30,8 +30,9 @@ import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.math.util.Units;
-import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.telemetry.Telemetry;
+
+import com.ctre.phoenix6.Utils;
 
 /**
  * Two PhotonVision cameras (one Raspberry Pi 5) -> filtered pose measurements -> drivetrain.
@@ -109,6 +110,8 @@ public class VisionSubsystem extends SubsystemBase {
     private static final boolean SIM_DRAW_WIREFRAME = false; // pretty but CPU heavy
     private static final double SIM_DT_SECONDS = 0.020;
 
+    private enum RejectReason { NONE, NO_TAGS, OFF_FLOOR, OFF_FIELD, HIGH_AMBIGUITY, TOO_FAR }
+
     private static final class Cam {
         final String name;
         final Transform3d robotToCamera;
@@ -142,9 +145,6 @@ public class VisionSubsystem extends SubsystemBase {
     private VisionSystemSim visionSim = null;
     private Pose2d simTruePose = null;
 
-    // Last accepted vision pose from each camera, drawn on a field widget
-    private final Field2d visionField = new Field2d();
-
     /**
      * @param consumer       receives accepted vision measurements (drivetrain::addVisionMeasurement)
      * @param poseSupplier   current drivetrain pose estimate (only used in simulation)
@@ -167,42 +167,70 @@ public class VisionSubsystem extends SubsystemBase {
     @Override
     public void periodic() {
         for (Cam cam : cams) {
-            String key = "Vision/" + cam.name + "/";
-            Telemetry.log(key + "Connected", cam.camera.isConnected());
+            processNewResults(cam);
+            publishCameraStatus(cam);
+        }
+    }
 
-            // Process EVERY unread result so no frames are dropped
-            List<PhotonPipelineResult> results = cam.camera.getAllUnreadResults();
-            for (PhotonPipelineResult result : results) {
-                Optional<EstimatedRobotPose> est = cam.estimator.estimateCoprocMultiTagPose(result);
-                if (est.isEmpty()) {
-                    est = cam.estimator.estimateLowestAmbiguityPose(result); // single-tag fallback
-                }
-                if (est.isPresent()) {
-                    EstimatedRobotPose e = est.get();
-                    if (isAcceptable(e)) {
-                        cam.accepted++;
-                        Pose2d pose2d = e.estimatedPose.toPose2d();
-                        visionField.getObject(cam.name).setPose(pose2d);
-                        consumer.accept(pose2d, e.timestampSeconds, getStdDevs(e));
-                    } else {
-                        cam.rejected++;
-                    }
-                }
-            }
-
-            // The dashboard only shows the newest frame, so older frames don't need this text
-            if (!results.isEmpty()) {
-                updateVisibleTags(cam, results.get(results.size() - 1));
-            }
-
-            Telemetry.log(key + "TagsVisible", cam.tagsVisible);
-            Telemetry.log(key + "TagIds", cam.tagIds);
-            Telemetry.log(key + "Accepted", cam.accepted);
-            Telemetry.log(key + "Rejected", cam.rejected);
+    private void processNewResults(Cam cam) {
+        // Process EVERY unread result so no frames are dropped
+        List<PhotonPipelineResult> results = cam.camera.getAllUnreadResults();
+        for (PhotonPipelineResult result : results) {
+            estimatePose(cam, result).ifPresent(estimate -> useOrReject(cam, estimate));
         }
 
-        // Logged every loop: Telemetry.log does not auto-refresh like SmartDashboard.putData did
-        Telemetry.log("Vision/Measurements", visionField);
+        // The dashboard only shows the newest frame, so older frames don't need this text
+        if (!results.isEmpty()) {
+            updateVisibleTags(cam, results.get(results.size() - 1));
+        }
+    }
+
+    private Optional<EstimatedRobotPose> estimatePose(Cam cam, PhotonPipelineResult result) {
+        Optional<EstimatedRobotPose> estimate = cam.estimator.estimateCoprocMultiTagPose(result);
+        if (estimate.isEmpty()) {
+            estimate = cam.estimator.estimateLowestAmbiguityPose(result); // single-tag fallback
+        }
+        return estimate;
+    }
+
+    private void useOrReject(Cam cam, EstimatedRobotPose estimate) {
+        String key = "Vision/" + cam.name + "/";
+        Pose2d pose = estimate.estimatedPose.toPose2d();
+        RejectReason rejectReason = findRejectReason(estimate);
+
+        publishEstimate(key, estimate, rejectReason);
+
+        if (rejectReason != RejectReason.NONE) {
+            cam.rejected++;
+            // Lets us see on the field where the bad estimates were
+            Telemetry.log(key + "RejectedPose", pose);
+            return;
+        }
+
+        cam.accepted++;
+        Matrix<N3, N1> stdDevs = getStdDevs(estimate);
+        Telemetry.log(key + "AcceptedPose", pose);
+        Telemetry.log(key + "StdDevXY (m)", stdDevs.get(0, 0));
+        consumer.accept(pose, estimate.timestampSeconds, stdDevs);
+    }
+
+    private void publishEstimate(String key, EstimatedRobotPose estimate, RejectReason rejectReason) {
+        Telemetry.log(key + "RejectReason", rejectReason.name());
+        Telemetry.log(key + "EstimatedPose3d", estimate.estimatedPose);
+        Telemetry.log(key + "TagsUsed", estimate.targetsUsed.size());
+        Telemetry.log(key + "AvgTagDistance (m)", averageTagDistance(estimate));
+
+        // Should be small and positive. Anything else means the camera and drivetrain clocks differ.
+        Telemetry.log(key + "MeasurementAge (s)", Utils.getCurrentTimeSeconds() - estimate.timestampSeconds);
+    }
+
+    private void publishCameraStatus(Cam cam) {
+        String key = "Vision/" + cam.name + "/";
+        Telemetry.log(key + "Connected", cam.camera.isConnected());
+        Telemetry.log(key + "TagsVisible", cam.tagsVisible);
+        Telemetry.log(key + "TagIds", cam.tagIds);
+        Telemetry.log(key + "Accepted", cam.accepted);
+        Telemetry.log(key + "Rejected", cam.rejected);
     }
 
     private void updateVisibleTags(Cam cam, PhotonPipelineResult result) {
@@ -212,42 +240,50 @@ public class VisionSubsystem extends SubsystemBase {
             .collect(Collectors.joining(","));
     }
 
-    private boolean isAcceptable(EstimatedRobotPose est) {
-        List<PhotonTrackedTarget> targets = est.targetsUsed;
+    private RejectReason findRejectReason(EstimatedRobotPose estimate) {
+        List<PhotonTrackedTarget> targets = estimate.targetsUsed;
         if (targets.isEmpty()) {
-            return false;
+            return RejectReason.NO_TAGS;
         }
 
-        var pose = est.estimatedPose;
+        var pose = estimate.estimatedPose;
         if (Math.abs(pose.getZ()) > MAX_Z_ERROR_METERS) {
-            return false;
+            return RejectReason.OFF_FLOOR;
         }
         if (pose.getX() < -FIELD_MARGIN_METERS
             || pose.getX() > TAG_LAYOUT.getFieldLength() + FIELD_MARGIN_METERS
             || pose.getY() < -FIELD_MARGIN_METERS
             || pose.getY() > TAG_LAYOUT.getFieldWidth() + FIELD_MARGIN_METERS) {
-            return false;
+            return RejectReason.OFF_FIELD;
         }
 
         if (targets.size() == 1) {
-            PhotonTrackedTarget t = targets.get(0);
-            double ambiguity = t.getPoseAmbiguity();
-            // PhotonVision reports a negative value when it could not calculate ambiguity
-            if (ambiguity < 0 || ambiguity > MAX_SINGLE_TAG_AMBIGUITY) {
-                return false;
-            }
-            if (t.getBestCameraToTarget().getTranslation().getNorm() > MAX_SINGLE_TAG_DIST_METERS) {
-                return false;
-            }
+            return findSingleTagRejectReason(targets.get(0));
         }
-        return true;
+        return RejectReason.NONE;
+    }
+
+    private RejectReason findSingleTagRejectReason(PhotonTrackedTarget target) {
+        double ambiguity = target.getPoseAmbiguity();
+        // PhotonVision reports a negative value when it could not calculate ambiguity
+        if (ambiguity < 0 || ambiguity > MAX_SINGLE_TAG_AMBIGUITY) {
+            return RejectReason.HIGH_AMBIGUITY;
+        }
+        if (target.getBestCameraToTarget().getTranslation().getNorm() > MAX_SINGLE_TAG_DIST_METERS) {
+            return RejectReason.TOO_FAR;
+        }
+        return RejectReason.NONE;
+    }
+
+    private double averageTagDistance(EstimatedRobotPose estimate) {
+        return estimate.targetsUsed.stream()
+            .mapToDouble(target -> target.getBestCameraToTarget().getTranslation().getNorm())
+            .average()
+            .orElse(Double.MAX_VALUE);
     }
 
     private Matrix<N3, N1> getStdDevs(EstimatedRobotPose est) {
-        double avgDist = est.targetsUsed.stream()
-            .mapToDouble(t -> t.getBestCameraToTarget().getTranslation().getNorm())
-            .average()
-            .orElse(Double.MAX_VALUE);
+        double avgDist = averageTagDistance(est);
 
         Matrix<N3, N1> base = est.targetsUsed.size() > 1 ? MULTI_TAG_STD_DEVS : SINGLE_TAG_STD_DEVS;
         return base.times(1.0 + (avgDist * avgDist) / 30.0); // trust shrinks with distance

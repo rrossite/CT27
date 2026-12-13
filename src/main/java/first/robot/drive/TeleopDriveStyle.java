@@ -100,7 +100,8 @@ public class TeleopDriveStyle {
     /** The command that drives the robot from the joysticks. Use it as the drivetrain default command. */
     public Command driveCommand() {
         return drivetrain.applyRequest(this::buildDriveRequest)
-                .beforeStarting(this::resetSlewLimiterToCurrentSpeed);
+                .beforeStarting(this::resetSlewLimiterToCurrentSpeed)
+                .withName("TeleopDrive"); // names show up in the logs
     }
 
     private void resetSlewLimiterToCurrentSpeed() {
@@ -119,7 +120,7 @@ public class TeleopDriveStyle {
         return drivetrain.applyRequest(() -> {
             double speed = nudgeSpeed.get();
             return nudgeRequest.withVelocityX(xDirection * speed).withVelocityY(yDirection * speed);
-        });
+        }).withName("Nudge");
     }
 
     /** Robot heading expressed in the operator-perspective frame (what TargetDirection uses). */

@@ -14,6 +14,8 @@ import org.wpilib.driverstation.RobotState;
 import org.wpilib.hardware.hal.AllianceStationID;
 import org.wpilib.simulation.DriverStationSim; 
 
+import first.robot.util.DataLogging;
+
 public class Robot extends TimedRobot {
     /*
      * Hoot log replay (CTRE example). Only enable this when you actually want to replay a log.
@@ -37,6 +39,8 @@ public class Robot extends TimedRobot {
     public static final boolean TUNING = true;   // false for competition
 
     public Robot() {
+        DataLogging.start();
+
         m_robotContainer = new RobotContainer();
 
         // Runs the replay update slightly before the main loop each cycle (was a call at the
@@ -47,6 +51,7 @@ public class Robot extends TimedRobot {
     @Override
     public void robotPeriodic() {
         CommandScheduler.getInstance().run();
+        m_robotContainer.updateLogging();
 
         if (TUNING && !RobotState.isFMSAttached()) {
             m_robotContainer.updateTuning();

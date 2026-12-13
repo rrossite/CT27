@@ -1,16 +1,9 @@
 package first.robot.drive;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
-import org.wpilib.system.RobotController;
 import org.wpilib.telemetry.Telemetry;
-import org.wpilib.units.measure.Current;
-
-import com.ctre.phoenix6.BaseStatusSignal;
-import com.ctre.phoenix6.StatusSignal;
 
 import first.robot.subsystems.CommandSwerveDrivetrain;
 
@@ -22,21 +15,18 @@ import first.robot.subsystems.CommandSwerveDrivetrain;
  * <ul>
  *   <li>Commanded speed, before and after the slew limiter, next to the actual speed</li>
  *   <li>Heading target next to the actual heading</li>
- *   <li>Drive motor stator and supply currents, plus the total supply current</li>
- *   <li>Battery voltage, and the current limit status</li>
+ *   <li>Current limit status</li>
  * </ul>
+ *
+ * <p>Battery voltage and motor currents are in RobotHealthTelemetry, which always runs.
  *
  * <p>How to use it (only while Robot.TUNING is true):
  * <ul>
- *   <li>RobotContainer constructor: call startCurrentSignals() once.</li>
  *   <li>Drive code: call recordDriveCommand() and recordHeadingTarget() every loop.</li>
  *   <li>RobotContainer.updateTuning(): call publish() every loop.</li>
  * </ul>
  */
 public class TuningTelemetry {
-
-    // Default rate for the current signals is slow, so raise it to get useful plots
-    private static final double CURRENT_SIGNAL_HZ = 50.0;
 
     private final CommandSwerveDrivetrain drivetrain;
     private final DrivetrainCurrentLimits currentLimits;
@@ -48,35 +38,9 @@ public class TuningTelemetry {
     private double slewedSpeedY;
     private double headingTargetDegrees;
 
-    private final List<StatusSignal<Current>> driveStatorSignals = new ArrayList<>();
-    private final List<StatusSignal<Current>> driveSupplySignals = new ArrayList<>();
-    private BaseStatusSignal[] allCurrentSignals = new BaseStatusSignal[0];
-
     public TuningTelemetry(CommandSwerveDrivetrain drivetrain, DrivetrainCurrentLimits currentLimits) {
         this.drivetrain = drivetrain;
         this.currentLimits = currentLimits;
-    }
-
-    // =====================================================================
-    // SETUP
-    // =====================================================================
-
-    /** Starts reading the drive motor currents at a fast rate. Call once, only when tuning. */
-    public void startCurrentSignals() {
-        List<BaseStatusSignal> allSignals = new ArrayList<>();
-
-        for (var module : drivetrain.getModules()) {
-            var statorSignal = module.getDriveMotor().getStatorCurrent();
-            var supplySignal = module.getDriveMotor().getSupplyCurrent();
-
-            driveStatorSignals.add(statorSignal);
-            driveSupplySignals.add(supplySignal);
-            allSignals.add(statorSignal);
-            allSignals.add(supplySignal);
-        }
-
-        allCurrentSignals = allSignals.toArray(new BaseStatusSignal[0]);
-        BaseStatusSignal.setUpdateFrequencyForAll(CURRENT_SIGNAL_HZ, allCurrentSignals);
     }
 
     // =====================================================================
@@ -110,11 +74,8 @@ public class TuningTelemetry {
      */
     public void publish(Rotation2d operatorHeading) {
         publishCommandedSpeeds();
-        publishActualSpeeds();
+        publishActualSpeeds(operatorHeading);
         publishHeading(operatorHeading);
-        publishMotorCurrents();
-
-        Telemetry.log("Tune/Out/Battery (V)", RobotController.getBatteryVoltage());
         currentLimits.logTelemetry();
     }
 
@@ -125,29 +86,17 @@ public class TuningTelemetry {
         Telemetry.log("Tune/Out/Cmd Y Slewed (mps)", slewedSpeedY);
     }
 
-    private void publishActualSpeeds() {
-        // Same frame as the commanded speeds, so the plots can be compared directly
+    private void publishActualSpeeds(Rotation2d operatorHeading) {
+        // Measured speed is robot-relative; rotate it into the driver's frame to match the commands
         ChassisVelocities actual = drivetrain.getState().Velocity;
-        Telemetry.log("Tune/Out/Actual X (mps)", actual.vx);
-        Telemetry.log("Tune/Out/Actual Y (mps)", actual.vy);
+        Translation2d driverVelocity = new Translation2d(actual.vx, actual.vy).rotateBy(operatorHeading);
+
+        Telemetry.log("Tune/Out/Actual X (mps)", driverVelocity.getX());
+        Telemetry.log("Tune/Out/Actual Y (mps)", driverVelocity.getY());
     }
 
     private void publishHeading(Rotation2d operatorHeading) {
         Telemetry.log("Tune/Out/Heading Target (deg)", headingTargetDegrees);
         Telemetry.log("Tune/Out/Heading Actual (deg)", operatorHeading.getDegrees());
-    }
-
-    private void publishMotorCurrents() {
-        BaseStatusSignal.refreshAll(allCurrentSignals);
-
-        double totalSupplyAmps = 0.0;
-        for (int i = 0; i < driveStatorSignals.size(); i++) {
-            double supplyAmps = driveSupplySignals.get(i).getValueAsDouble();
-            totalSupplyAmps += supplyAmps;
-
-            Telemetry.log("Tune/Out/Drive" + i + " Stator (A)", driveStatorSignals.get(i).getValueAsDouble());
-            Telemetry.log("Tune/Out/Drive" + i + " Supply (A)", supplyAmps);
-        }
-        Telemetry.log("Tune/Out/Drive Total Supply (A)", totalSupplyAmps);
     }
 }

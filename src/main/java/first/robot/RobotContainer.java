@@ -37,6 +37,7 @@ import first.robot.subsystems.CommandSwerveDrivetrain;
 import first.robot.subsystems.LEDSubsystem;
 import first.robot.subsystems.VisionSubsystem;
 import first.robot.drive.DriveToPoseCommands;
+import first.robot.util.RobotHealthTelemetry;
 
 
 public class RobotContainer {
@@ -59,7 +60,8 @@ public class RobotContainer {
 
     private static final double FULL_SPEED = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); //Theoretical top speed at 12 V. The "Speed Scale" tunable multiplies this. 
     private final TeleopDriveStyle teleopDriveStyle = new TeleopDriveStyle(drivetrain, controllerDriver, tuningTelemetry, FULL_SPEED);
-    private final SwerveTelemetry logger = new SwerveTelemetry(FULL_SPEED);
+    private final SwerveTelemetry logger = new SwerveTelemetry();
+    private final RobotHealthTelemetry healthTelemetry = new RobotHealthTelemetry(drivetrain);
     private final VisionSubsystem vision = new VisionSubsystem(drivetrain::addVisionMeasurement, 
         () -> drivetrain.getState().Pose,
         () -> drivetrain.getState().Velocity);
@@ -95,7 +97,6 @@ public class RobotContainer {
         if (Robot.TUNING) {
             configureTuningBindings();
             //configureButtonPrinter(); // Diagnostic: prints to console when a button is pressed, even while disabled
-            tuningTelemetry.startCurrentSignals();
         }
         configureDisabledIdle();
 
@@ -122,7 +123,7 @@ public class RobotContainer {
         // so the next press re-seeds from the robot's current heading
         controllerDriver.rightBumper().onFalse(Commands.runOnce(ControllerHelper::resetLatchedHeading));
 
-        controllerDriver.a().whileTrue(drivetrain.applyRequest(() -> brake));
+        controllerDriver.a().whileTrue(drivetrain.applyRequest(() -> brake).withName("Brake"));
         
            // Robot-centric creep. Positive Y is robot-left.
         controllerDriver.dpadUp().whileTrue(teleopDriveStyle.nudgeCommand(1, 0));
@@ -176,6 +177,14 @@ public class RobotContainer {
     }
 
     // =====================================================================
+    // LOGGING
+    // =====================================================================
+    /** Call every loop from Robot.robotPeriodic(), including at competition. */
+    public void updateLogging() {
+        healthTelemetry.publish();
+    }
+
+    // =====================================================================
     // TUNING SUPPORT - Dashboard and SysId
     // =====================================================================
     /**
@@ -226,7 +235,7 @@ public class RobotContainer {
     // =====================================================================
     /** Idle while disabled so the configured neutral mode is applied to the drive motors. */
     private void configureDisabledIdle() {
-        RobotModeTriggers.disabled().whileTrue(drivetrain.applyRequest(() -> idle).ignoringDisable(true));
+        RobotModeTriggers.disabled().whileTrue(drivetrain.applyRequest(() -> idle).ignoringDisable(true).withName("DisabledIdle"));
     }
 
     // =====================================================================

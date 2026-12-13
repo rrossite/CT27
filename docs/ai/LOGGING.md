@@ -20,3 +20,24 @@ Setpoints, robot pose, target pose in auto, active command, battery voltage.
 ## Open items
 - Console output may lag by about 250 ms.
 - Whether we also keep Phoenix hoot logs: TBD
+
+## What the code logs today (2026-12-12)
+The AdvantageKit structure above is not in the code yet. The robot still uses `TimedRobot`.
+
+| File | Started by | Contains |
+|---|---|---|
+| `.wpilog` | WPILib `DataLogManager` | Everything in NetworkTables, console output, enable state, joysticks |
+| `.hoot` | CTRE `SignalLogger` | CTRE device signals, swerve `DriveState`, SysId state |
+
+Both are saved to a USB drive if one is plugged in, otherwise to the Systemcore.
+
+| NetworkTables path | Contents |
+|---|---|
+| `/Telemetry/Swerve` | Drive state (pose, velocity, module states and targets) and field drawing |
+| `/Telemetry/Robot` | Battery, brownout, CPU temperature, CAN health, drive motor currents |
+| `/Telemetry/Commands` | Commands that are running |
+| `/Telemetry/Vision` | Per camera: status, estimated pose, accept or reject reason, measurement age |
+| `/Telemetry/DriveToPose` | Goal pose |
+| `/Telemetry/LED` | PWM value sent to the LED controller |
+| `/Telemetry/Tune/Out` | Tuning plots (only when `Robot.TUNING` and no FMS) |
+| `/Tunables` | Auto selection and tuning values |

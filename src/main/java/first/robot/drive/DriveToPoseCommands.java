@@ -13,6 +13,7 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
+import org.wpilib.telemetry.Telemetry;
 import org.wpilib.math.trajectory.TrapezoidProfile;
 import org.wpilib.math.util.Units;
 import org.wpilib.driverstation.Alliance;
@@ -72,7 +73,7 @@ public class DriveToPoseCommands {
                 return Commands.none();
             }
             return approachAndAlign(goalPose.get());
-        }, Set.of(drivetrain));
+        }, Set.of(drivetrain)).withName("DriveToSpot");
     }
 
     public Command toNearest(List<ScoringSpot> spots) {
@@ -82,7 +83,7 @@ public class DriveToPoseCommands {
                 return Commands.none();
             }
             return approachAndAlign(goalPose.get());
-        }, Set.of(drivetrain));
+        }, Set.of(drivetrain)).withName("DriveToSpot");
     }
 
     public Command toNearestForCurrentAlliance() {
@@ -101,13 +102,16 @@ public class DriveToPoseCommands {
             }
 
             return approachAndAlign(goalPose.get());
-        }, Set.of(drivetrain));
+        }, Set.of(drivetrain)).withName("DriveToSpot");
     }
 
     // =====================================================================
     // APPROACH + ALIGN
     // =====================================================================
     private Command approachAndAlign(Pose2d goalPose) {
+        // Compare with the drivetrain pose in the log to see how close we actually got
+        Telemetry.log("DriveToPose/GoalPose", goalPose);
+
         Command coarseApproach = AutoBuilder.pathfindToPose(
                 stagingPoseFor(goalPose),
                 PATHFIND_CONSTRAINTS,
