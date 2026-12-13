@@ -18,7 +18,7 @@ import first.robot.subsystems.CommandSwerveDrivetrain;
  *   <li>Current limit status</li>
  * </ul>
  *
- * <p>Battery voltage and motor currents are in RobotHealthTelemetry, which always runs.
+ * <p>Battery voltage and motor currents are in RobotHealthTelemetry and ModuleTelemetry, which always run.
  *
  * <p>How to use it (only while Robot.TUNING is true):
  * <ul>

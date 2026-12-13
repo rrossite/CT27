@@ -33,11 +33,17 @@ Both are saved to a USB drive if one is plugged in, otherwise to the Systemcore.
 
 | NetworkTables path | Contents |
 |---|---|
-| `/Telemetry/Swerve` | Drive state (pose, velocity, module states and targets) and field drawing |
-| `/Telemetry/Robot` | Battery, brownout, CPU temperature, CAN health, drive motor currents |
+| `/Telemetry/Swerve/DriveState` | Pose, robot velocity, module states and targets, odometry timing |
+| `/Telemetry/Swerve/Pose` | Field drawing |
+| `/Telemetry/Swerve/Modules/FL, FR, BL, BR` | Angles, velocity, targets, current, voltage, temperature, faults, connected |
+| `/Telemetry/Swerve/Gyro` | Gyro acceleration and yaw rate, next to the wheel-based values |
+| `/Telemetry/Swerve/GoalPose` | Drive-to-pose goal |
+| `/Telemetry/Swerve/TotalSupplyCurrent (A)` | All drive and steer motors |
+| `/Telemetry/Robot` | Battery, brownout, CPU temperature, CAN health |
 | `/Telemetry/Commands` | Commands that are running |
 | `/Telemetry/Vision` | Per camera: status, estimated pose, accept or reject reason, measurement age |
-| `/Telemetry/DriveToPose` | Goal pose |
 | `/Telemetry/LED` | PWM value sent to the LED controller |
 | `/Telemetry/Tune/Out` | Tuning plots (only when `Robot.TUNING` and no FMS) |
 | `/Tunables` | Auto selection and tuning values |
+
+Naming: `PascalCase`, with the unit in parentheses. `Tune/Out` and `Tunables` keep their older names.

@@ -61,7 +61,7 @@ public class LEDSubsystem extends SubsystemBase {
         // only ever accepts an equal or higher priority
         currentState = LEDState.DEFAULT_LED;
 
-        Telemetry.log("LED/PWM Speed Output", blinkin.getThrottle());
+        Telemetry.log("LED/PwmOutput", blinkin.getThrottle());
     }
 }
 

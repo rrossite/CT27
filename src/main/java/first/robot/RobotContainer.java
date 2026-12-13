@@ -37,6 +37,8 @@ import first.robot.subsystems.CommandSwerveDrivetrain;
 import first.robot.subsystems.LEDSubsystem;
 import first.robot.subsystems.VisionSubsystem;
 import first.robot.drive.DriveToPoseCommands;
+import first.robot.drive.GyroTelemetry;
+import first.robot.drive.ModuleTelemetry;
 import first.robot.util.RobotHealthTelemetry;
 
 
@@ -61,7 +63,9 @@ public class RobotContainer {
     private static final double FULL_SPEED = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); //Theoretical top speed at 12 V. The "Speed Scale" tunable multiplies this. 
     private final TeleopDriveStyle teleopDriveStyle = new TeleopDriveStyle(drivetrain, controllerDriver, tuningTelemetry, FULL_SPEED);
     private final SwerveTelemetry logger = new SwerveTelemetry();
-    private final RobotHealthTelemetry healthTelemetry = new RobotHealthTelemetry(drivetrain);
+    private final RobotHealthTelemetry healthTelemetry = new RobotHealthTelemetry();
+    private final ModuleTelemetry moduleTelemetry = new ModuleTelemetry(drivetrain);
+    private final GyroTelemetry gyroTelemetry = new GyroTelemetry(drivetrain);
     private final VisionSubsystem vision = new VisionSubsystem(drivetrain::addVisionMeasurement, 
         () -> drivetrain.getState().Pose,
         () -> drivetrain.getState().Velocity);
@@ -182,6 +186,8 @@ public class RobotContainer {
     /** Call every loop from Robot.robotPeriodic(), including at competition. */
     public void updateLogging() {
         healthTelemetry.publish();
+        moduleTelemetry.publish();
+        gyroTelemetry.publish();
     }
 
     // =====================================================================

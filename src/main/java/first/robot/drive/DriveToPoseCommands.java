@@ -110,7 +110,7 @@ public class DriveToPoseCommands {
     // =====================================================================
     private Command approachAndAlign(Pose2d goalPose) {
         // Compare with the drivetrain pose in the log to see how close we actually got
-        Telemetry.log("DriveToPose/GoalPose", goalPose);
+        Telemetry.log("Swerve/GoalPose", goalPose);
 
         Command coarseApproach = AutoBuilder.pathfindToPose(
                 stagingPoseFor(goalPose),
