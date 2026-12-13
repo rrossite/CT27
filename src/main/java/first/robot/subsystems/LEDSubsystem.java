@@ -6,6 +6,12 @@ import org.wpilib.drivers.motor.PWMSparkMax;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.command2.Commands;
 
+/*
+ * INTENDED BEHAVIOR - do not change without a team decision (see docs/ai/DECISIONS.md):
+ *  - While disabled, the robot stops outputting PWM, so the controller falls back to its own
+ *    default pattern. Do not try to drive the LEDs while disabled.
+ *  - While enabled, an alert lasts only as long as something keeps requesting it.
+ */
 public class LEDSubsystem extends SubsystemBase {
     // CT26 LED controller connected to PWM port 0
     // LED patterns work similar to Blinkin
@@ -51,7 +57,8 @@ public class LEDSubsystem extends SubsystemBase {
             case DEFAULT_LED -> blinkin.setThrottle(-0.99);        //Purple chasher
         }
 
-        // Reset to lowest priority for next loop iteration
+        // Why: without this reset a finished alert would stay latched, because requestState()
+        // only ever accepts an equal or higher priority
         currentState = LEDState.DEFAULT_LED;
 
         Telemetry.log("LED/PWM Speed Output", blinkin.getThrottle());
