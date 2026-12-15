@@ -23,6 +23,8 @@ import first.robot.subsystems.CommandSwerveDrivetrain;
  * <p>How to use it (only while Robot.TUNING is true):
  * <ul>
  *   <li>Drive code: call recordDriveCommand() and recordHeadingTarget() every loop.</li>
+ *   <li>RobotContainer constructor: call startCurrentSignals() once.</li>
+ *   <li>Drive code: call recordDriveCommand(), recordRotationCommand() and recordHeadingTarget().</li>
  *   <li>RobotContainer.updateTuning(): call publish() every loop.</li>
  * </ul>
  */
@@ -37,6 +39,8 @@ public class TuningTelemetry {
     private double slewedSpeedX;
     private double slewedSpeedY;
     private double headingTargetDegrees;
+    private double rawRotationalRate;
+    private double slewedRotationalRate;
 
     public TuningTelemetry(CommandSwerveDrivetrain drivetrain, DrivetrainCurrentLimits currentLimits) {
         this.drivetrain = drivetrain;
@@ -56,6 +60,12 @@ public class TuningTelemetry {
         rawSpeedY = rawY;
         slewedSpeedX = slewedX;
         slewedSpeedY = slewedY;
+    }
+
+    /** Remembers the commanded rotation rates (rad/s). Not called while heading lock is steering. */
+    public void recordRotationCommand(double raw, double slewed) {
+        rawRotationalRate = raw;
+        slewedRotationalRate = slewed;
     }
 
     /** Remembers the heading target. When not heading-locked, pass the current heading to keep the plot flat. */
@@ -84,6 +94,8 @@ public class TuningTelemetry {
         Telemetry.log("Tune/Out/Cmd Y Raw (mps)", rawSpeedY);
         Telemetry.log("Tune/Out/Cmd X Slewed (mps)", slewedSpeedX);
         Telemetry.log("Tune/Out/Cmd Y Slewed (mps)", slewedSpeedY);
+        Telemetry.log("Tune/Out/Cmd Rot Raw (radps)", rawRotationalRate);
+        Telemetry.log("Tune/Out/Cmd Rot Slewed (radps)", slewedRotationalRate);
     }
 
     private void publishActualSpeeds(Rotation2d operatorHeading) {
