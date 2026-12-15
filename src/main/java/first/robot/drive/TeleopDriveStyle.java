@@ -22,7 +22,7 @@ import first.robot.util.Tunable;
  *
  * <p>The values that control the "feel" are Tunables, editable on the dashboard under "Tune/"
  * when Robot.TUNING is true. Stick shaping lives in ControllerHelper and acceleration limiting
- * lives in VectorSlewLimiter.
+ * lives in DriveSlewLimiter.
  *
  * <p>How to use it:
  * <ul>
@@ -46,7 +46,11 @@ public class TeleopDriveStyle {
     // =====================================================================
     private final Tunable speedScale = new Tunable("Tune/Speed Scale", 1.0, 0.1, 1.0);
     private final Tunable maxRotationRps = new Tunable("Tune/Max Rot Rate (rot per s)", 1.2, 0.1, 2.0); // Adjust for robot CoG to prevent tipping
-    private final Tunable slewRate = new Tunable("Tune/Slew Rate (mps2)", 14.0, 1.0, 100.0); // Start at 14 based on theoretical wheel friction
+    // Slew limits are what the robot can do with that motion alone; DriveSlewLimiter shares them out.
+    // TODO: tune on the robot. Starting values sit just under the estimate for an 80 A stator limit
+    // (68 kg, MOI 6.0 from the PathPlanner settings): 10.8 m/s^2 and 8 rot/s^2.
+    private final Tunable slewRate = new Tunable("Tune/Slew Rate (mps2)", 10.0, 1.0, 100.0);
+    private final Tunable rotationSlewRate = new Tunable("Tune/Rot Slew Rate (rot per s2)", 7.0, 0.5, 30.0);
     private final Tunable leftDeadband = new Tunable("Tune/Deadband Left", 0.01, 0.0, 0.5);
     private final Tunable rightDeadband = new Tunable("Tune/Deadband Right", 0.01, 0.0, 0.5);
     private final Tunable leftBlend = new Tunable("Tune/Cubic Blend Left", 0.7, 0.0, 1.0);   // 0 = linear, 1 = cubic
@@ -77,7 +81,8 @@ public class TeleopDriveStyle {
     private final PhoenixPIDController headingController =
             new PhoenixPIDController(headingP.get(), 0.0, headingD.get());
 
-    private final VectorSlewLimiter slewLimiter = new VectorSlewLimiter(slewRate.get());
+    private final DriveSlewLimiter slewLimiter =
+            new DriveSlewLimiter(slewRate.get(), toRadians(rotationSlewRate.get()));
 
     public TeleopDriveStyle(
             CommandSwerveDrivetrain drivetrain,
@@ -111,7 +116,7 @@ public class TeleopDriveStyle {
         Translation2d driverVelocity = new Translation2d(robotVelocity.vx, robotVelocity.vy)
                 .rotateBy(operatorHeading());
 
-        slewLimiter.reset(driverVelocity.getX(), driverVelocity.getY());
+        slewLimiter.reset(driverVelocity.getX(), driverVelocity.getY(), robotVelocity.omega);
     }
 
     /** Slow robot-centric creep. Positive Y is robot-left. */
@@ -137,15 +142,20 @@ public class TeleopDriveStyle {
 
     /** Call every loop while tuning. Pushes edited slew rate and heading PID values into the live objects. */
     public void applyChangedTunables() {
-        if (slewRate.hasChanged()) {
-            slewLimiter.setRate(slewRate.get());
+        // Single | (not ||) on purpose: hasChanged() clears its flag, so both must be asked
+        boolean slewRatesChanged = slewRate.hasChanged() | rotationSlewRate.hasChanged();
+        if (slewRatesChanged) {
+            slewLimiter.setLimits(slewRate.get(), toRadians(rotationSlewRate.get()));
         }
 
-        // Single | (not ||) on purpose: hasChanged() clears its flag, so both must be asked
         boolean headingGainsChanged = headingP.hasChanged() | headingD.hasChanged();
         if (headingGainsChanged) {
             headingController.setPID(headingP.get(), 0.0, headingD.get());
         }
+    }
+
+    private static double toRadians(double rotations) {
+        return rotations * 2.0 * Math.PI;
     }
 
     // =====================================================================
@@ -161,35 +171,42 @@ public class TeleopDriveStyle {
                 -driverController.getLeftY(), -driverController.getLeftX(), leftDeadband.get(), leftBlend.get());
         double rawX = stick.getX() * maxSpeed * scaler;
         double rawY = stick.getY() * maxSpeed * scaler;
-        slewLimiter.calculate(rawX, rawY);
-        double slewedX = slewLimiter.getX();
-        double slewedY = slewLimiter.getY();
-        tuningTelemetry.recordDriveCommand(rawX, rawY, slewedX, slewedY);
-
         Rotation2d heading = operatorHeading();
 
         if (driverController.rightBumper().getAsBoolean()) {
-            return buildHeadingLockRequest(slewedX, slewedY, maxAngularRate, heading);
+            return buildHeadingLockRequest(rawX, rawY, maxAngularRate, heading);
         }
 
         tuningTelemetry.recordHeadingTarget(heading.getDegrees()); // keeps the heading plot flat when not locked
-        double rotationalRate = ControllerHelper.modifyAxis(driverController.getRightX(), rightDeadband.get(), rightBlend.get())
+        double rawRotationalRate = ControllerHelper.modifyAxis(driverController.getRightX(), rightDeadband.get(), rightBlend.get())
                 * maxAngularRate * scaler * -1; // invert to match field-centric frame
+
+        slewLimiter.calculate(rawX, rawY, rawRotationalRate);
+        tuningTelemetry.recordDriveCommand(rawX, rawY, slewLimiter.getVelocityX(), slewLimiter.getVelocityY());
+        tuningTelemetry.recordRotationCommand(rawRotationalRate, slewLimiter.getRotationalRate());
+
         return freeRotationRequest
-                .withVelocityX(slewedX)
-                .withVelocityY(slewedY)
-                .withRotationalRate(rotationalRate);
+                .withVelocityX(slewLimiter.getVelocityX())
+                .withVelocityY(slewLimiter.getVelocityY())
+                .withRotationalRate(slewLimiter.getRotationalRate());
     }
 
     /** Driver translates freely while the right stick picks a 0/90/180/270 degree heading to hold. */
-    private SwerveRequest buildHeadingLockRequest(double slewedX, double slewedY, double maxAngularRate, Rotation2d heading) {
+    private SwerveRequest buildHeadingLockRequest(double rawX, double rawY, double maxAngularRate, Rotation2d heading) {
+        // The heading PID sets the rotation here, so only translation is limited. Following the
+        // measured rate means releasing heading lock ramps from how fast we are actually turning.
+        double measuredRotationalRate = drivetrain.getState().Velocity.omega;
+        slewLimiter.followRotation(measuredRotationalRate);
+        slewLimiter.calculate(rawX, rawY, measuredRotationalRate);
+        tuningTelemetry.recordDriveCommand(rawX, rawY, slewLimiter.getVelocityX(), slewLimiter.getVelocityY());
+
         Rotation2d target = ControllerHelper.getCardinalHeading(driverController, heading);
         tuningTelemetry.recordHeadingTarget(target.getDegrees());
 
         return headingLockRequest
                 .withMaxAbsRotationalRate(maxAngularRate)
-                .withVelocityX(slewedX)
-                .withVelocityY(slewedY)
+                .withVelocityX(slewLimiter.getVelocityX())
+                .withVelocityY(slewLimiter.getVelocityY())
                 .withTargetDirection(target);
     }
 }
