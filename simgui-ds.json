@@ -81,5 +81,5 @@
     "buttonCount": 0,
     "povCount": 0
   }],
-  "robotJoysticks": [{"guid": "0300ba665e040000ff02000000007801"}, {"guid": "0300fa675e040000ff02000000007801"}, {"guid": "Keyboard0"}]
+  "robotJoysticks": [{"guid": "Keyboard0"}, {"guid": "Keyboard1"}]
 }
