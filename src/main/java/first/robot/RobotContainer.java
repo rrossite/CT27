@@ -135,7 +135,7 @@ public class RobotContainer {
         controllerDriver.dpadLeft().whileTrue(teleopDriveStyle.nudgeCommand(0, 1));
         controllerDriver.dpadRight().whileTrue(teleopDriveStyle.nudgeCommand(0, -1));
 
-        // Reseed field-centric heading. SysId no longer uses Y, so there's no conflict.
+        // Reseed field-centric heading
         controllerDriver.y().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
 
         controllerDriver.x().whileTrue(driveToPose.toNearestForCurrentAlliance());

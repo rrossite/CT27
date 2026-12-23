@@ -24,7 +24,7 @@ import first.robot.subsystems.CommandSwerveDrivetrain;
  * <ul>
  *   <li>Drive code: call recordDriveCommand() and recordHeadingTarget() every loop.</li>
  *   <li>RobotContainer constructor: call startCurrentSignals() once.</li>
- *   <li>Drive code: call recordDriveCommand(), recordRotationCommand() and recordHeadingTarget().</li>
+ *   <li>Drive code: call recordDriveCommand(), recordRotationCommand() and recordHeadingTarget().</li >
  *   <li>RobotContainer.updateTuning(): call publish() every loop.</li>
  * </ul>
  */
