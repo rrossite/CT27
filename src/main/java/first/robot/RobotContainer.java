@@ -17,18 +17,19 @@ import org.wpilib.framework.RobotBase;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Transform2d;
-import org.wpilib.math.util.MathUtil;
 import org.wpilib.tunable.Selectable;
 import org.wpilib.tunable.Tunables;
 
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 import com.pathplanner.lib.auto.AutoBuilder;
-import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.commands.FollowPathCommand;
 
 import first.robot.drive.ControllerHelper;
+import first.robot.drive.DriveToPoseCommands;
 import first.robot.drive.DrivetrainCurrentLimits;
+import first.robot.drive.GyroTelemetry;
+import first.robot.drive.ModuleTelemetry;
 import first.robot.drive.SwerveTelemetry;
 import first.robot.drive.TeleopDriveStyle;
 import first.robot.drive.TuningTelemetry;
@@ -36,48 +37,75 @@ import first.robot.generated.TunerConstants;
 import first.robot.subsystems.CommandSwerveDrivetrain;
 import first.robot.subsystems.LEDSubsystem;
 import first.robot.subsystems.VisionSubsystem;
-import first.robot.drive.DriveToPoseCommands;
-import first.robot.drive.GyroTelemetry;
-import first.robot.drive.ModuleTelemetry;
 import first.robot.util.RobotHealthTelemetry;
 
-
+/**
+ * Creates the robot's parts and connects them together. Read it top to bottom:
+ * <ol>
+ *   <li>Constants and fields: the controllers, subsystems and helpers.</li>
+ *   <li>Constructor: the startup steps, in order.</li>
+ *   <li>Button bindings: which button runs which command.</li>
+ *   <li>Autonomous: the auto chooser.</li>
+ *   <li>Methods that Robot.java calls every loop.</li>
+ *   <li>Simulation-only code.</li>
+ * </ol>
+ *
+ * <p>Tunables live next to the code they tune, all under "Tune/" on the dashboard:
+ * driving feel and heading PID are in TeleopDriveStyle, current limits are in DrivetrainCurrentLimits.
+ */
 public class RobotContainer {
-    // =====================================================================
-    // EDITABLE CONSTANTS - Change these when tuning robot behavior
-    // =====================================================================
-    // Tunables live next to the code they tune, all under "Tune/" on the dashboard:
-    //   driving feel and heading PID -> TeleopDriveStyle
-    //   current limits               -> DrivetrainCurrentLimits
 
     // =====================================================================
-    // HARDWARE & SUBSYSTEMS
+    // CONSTANTS
+    // =====================================================================
+    /** Theoretical top speed at 12 V. The "Speed Scale" tunable multiplies this. */
+    private static final double FULL_SPEED = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond);
+
+    /** The endgame LED alert starts when this many seconds of the match remain. */
+    private static final double ENDGAME_ALERT_SECONDS = 15.0;
+
+    // =====================================================================
+    // CONTROLLERS
     // =====================================================================
     private final CommandXboxController controllerDriver = new CommandXboxController(0);
     private final CommandXboxController controllerOperator = new CommandXboxController(1);
 
-    public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
-    private final DrivetrainCurrentLimits currentLimits = new DrivetrainCurrentLimits(drivetrain);
-    private final TuningTelemetry tuningTelemetry = new TuningTelemetry(drivetrain, currentLimits);
-
-    private static final double FULL_SPEED = TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); //Theoretical top speed at 12 V. The "Speed Scale" tunable multiplies this. 
-    private final TeleopDriveStyle teleopDriveStyle = new TeleopDriveStyle(drivetrain, controllerDriver, tuningTelemetry, FULL_SPEED);
-    private final SwerveTelemetry logger = new SwerveTelemetry();
-    private final RobotHealthTelemetry healthTelemetry = new RobotHealthTelemetry();
-    private final ModuleTelemetry moduleTelemetry = new ModuleTelemetry(drivetrain);
-    private final GyroTelemetry gyroTelemetry = new GyroTelemetry(drivetrain);
-    private final VisionSubsystem vision = new VisionSubsystem(drivetrain::addVisionMeasurement, 
-        () -> drivetrain.getState().Pose,
-        () -> drivetrain.getState().Velocity);
+    // =====================================================================
+    // SUBSYSTEMS
+    // =====================================================================
+    // Order matters here: each line may use the ones above it.
+    private final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
     private final LEDSubsystem leds = new LEDSubsystem();
 
+    // The vision subsystem is not used again after this line. The command scheduler
+    // runs its periodic() method for us, and it sends measurements to the drivetrain.
+    @SuppressWarnings("unused")
+    private final VisionSubsystem vision = new VisionSubsystem(
+            drivetrain::addVisionMeasurement,
+            () -> drivetrain.getState().Pose,
+            () -> drivetrain.getState().Velocity);
+
     // =====================================================================
-    // SWERVE REQUESTS - Pre-configured drive request templates
+    // DRIVING HELPERS
     // =====================================================================
+    private final DrivetrainCurrentLimits currentLimits = new DrivetrainCurrentLimits(drivetrain);
+    private final TuningTelemetry tuningTelemetry = new TuningTelemetry(drivetrain, currentLimits);
+    private final TeleopDriveStyle teleopDriveStyle =
+            new TeleopDriveStyle(drivetrain, controllerDriver, tuningTelemetry, FULL_SPEED);
+    private final DriveToPoseCommands driveToPose =
+            new DriveToPoseCommands(drivetrain, teleopDriveStyle.getHeadingRequest());
+
+    // Swerve requests that are used by more than one binding
     private final SwerveRequest.SwerveDriveBrake brake = new SwerveRequest.SwerveDriveBrake();
     private final SwerveRequest.Idle idle = new SwerveRequest.Idle();
 
-    private final DriveToPoseCommands driveToPose = new DriveToPoseCommands(drivetrain, teleopDriveStyle.getHeadingRequest());
+    // =====================================================================
+    // LOGGING
+    // =====================================================================
+    private final SwerveTelemetry swerveTelemetry = new SwerveTelemetry();
+    private final RobotHealthTelemetry healthTelemetry = new RobotHealthTelemetry();
+    private final ModuleTelemetry moduleTelemetry = new ModuleTelemetry(drivetrain);
+    private final GyroTelemetry gyroTelemetry = new GyroTelemetry(drivetrain);
 
     // =====================================================================
     // DASHBOARD CHOOSERS
@@ -86,39 +114,39 @@ public class RobotContainer {
     private final Selectable<CommandSwerveDrivetrain.SysIdMode> sysIdChooser = new Selectable<>();
 
     // =====================================================================
-    // CONSTRUCTION & INITIALIZATION
+    // CONSTRUCTOR - the startup steps, in order
     // =====================================================================
     public RobotContainer() {
+        // Autonomous. Named commands must be registered BEFORE the chooser loads the autos.
         registerNamedCommands();
         Targets.validateSpots(); // a wrong tag ID would otherwise fail silently
         autoChooser = AutoBuilder.buildAutoChooser("None");
         Tunables.publish("Auto Mode", autoChooser);
 
+        // Buttons
         configureDriveBindings();
         configureOperatorBindings();
         configureLEDBindings();
-
+        configureDisabledIdle();
+        configureButtonPrinter();
         if (Robot.TUNING) {
             configureTuningBindings();
-            //configureButtonPrinter(); // Diagnostic: prints to console when a button is pressed, even while disabled
         }
-        configureDisabledIdle();
 
-        drivetrain.registerTelemetry(logger::telemeterize);
+        // Logging
+        drivetrain.registerTelemetry(swerveTelemetry::telemeterize);
 
-        // Warm up PathPlanner to avoid Java pauses on first use
-        CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand());
-        
-        // Simulation only: start somewhere the cameras can see tags
+        // One-time startup work
+        CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand()); // avoids Java pauses on first path
+        currentLimits.applyNow();
+
         if (RobotBase.isSimulation()) {
             setupSimulation();
         }
-
-        currentLimits.applyNow();
     }
 
     // =====================================================================
-    // BINDINGS - Button mappings for driver, operator, and tuning
+    // BUTTON BINDINGS
     // =====================================================================
     private void configureDriveBindings() {
         drivetrain.setDefaultCommand(teleopDriveStyle.driveCommand());
@@ -128,8 +156,8 @@ public class RobotContainer {
         controllerDriver.rightBumper().onFalse(Commands.runOnce(ControllerHelper::resetLatchedHeading));
 
         controllerDriver.a().whileTrue(drivetrain.applyRequest(() -> brake).withName("Brake"));
-        
-           // Robot-centric creep. Positive Y is robot-left.
+
+        // Robot-centric creep. Positive Y is robot-left.
         controllerDriver.dpadUp().whileTrue(teleopDriveStyle.nudgeCommand(1, 0));
         controllerDriver.dpadDown().whileTrue(teleopDriveStyle.nudgeCommand(-1, 0));
         controllerDriver.dpadLeft().whileTrue(teleopDriveStyle.nudgeCommand(0, 1));
@@ -141,18 +169,23 @@ public class RobotContainer {
         controllerDriver.x().whileTrue(driveToPose.toNearestForCurrentAlliance());
     }
 
-    private void configureOperatorBindings() {  
-      
+    private void configureOperatorBindings() {
+        // TODO: add operator buttons here once the mechanisms exist (use controllerOperator)
     }
 
     private void configureLEDBindings() {
-         new Trigger(() -> 
-            RobotState.isTeleopEnabled()
-            && MatchState.getMatchTime() > 0
-            && MatchState.getMatchTime() <=15.0
-        ).whileTrue(leds.requestStateCommand(LEDSubsystem.LEDState.ENDGAME_ALERT)
-        );
+        Trigger isEndgame = new Trigger(() ->
+                RobotState.isTeleopEnabled()
+                        && MatchState.getMatchTime() > 0
+                        && MatchState.getMatchTime() <= ENDGAME_ALERT_SECONDS);
 
+        isEndgame.whileTrue(leds.requestStateCommand(LEDSubsystem.LEDState.ENDGAME_ALERT));
+    }
+
+    /** Idle while disabled so the configured neutral mode is applied to the drive motors. */
+    private void configureDisabledIdle() {
+        RobotModeTriggers.disabled().whileTrue(
+                drivetrain.applyRequest(() -> idle).ignoringDisable(true).withName("DisabledIdle"));
     }
 
     private void configureTuningBindings() {
@@ -165,53 +198,19 @@ public class RobotContainer {
         sysIdChooser.add("Rotation", CommandSwerveDrivetrain.SysIdMode.ROTATION);
         Tunables.publish("SysId Routine", sysIdChooser);
 
-        // SysId runs only in Test mode, so it can't fire in Teleop/Auto even if TUNING is left on.
-        // Back = dynamic, Start = quasistatic. Right trigger = forward, left trigger = reverse.
+        // SysId runs only in Utility mode (the old "Test" mode), so it can't fire in Teleop/Auto
+        // even if TUNING is left on.
+        // View = dynamic, Menu = quasistatic. Right trigger = forward, left trigger = reverse.
         // Each routine should be run exactly once per log.
-        var test = RobotModeTriggers.utility();
-        test.and(controllerDriver.view()).and(controllerDriver.rightTrigger())
+        Trigger utilityMode = RobotModeTriggers.utility();
+        utilityMode.and(controllerDriver.view()).and(controllerDriver.rightTrigger())
                 .whileTrue(sysId(true, Direction.FORWARD));
-        test.and(controllerDriver.view()).and(controllerDriver.leftTrigger())
+        utilityMode.and(controllerDriver.view()).and(controllerDriver.leftTrigger())
                 .whileTrue(sysId(true, Direction.REVERSE));
-        test.and(controllerDriver.menu()).and(controllerDriver.rightTrigger())
+        utilityMode.and(controllerDriver.menu()).and(controllerDriver.rightTrigger())
                 .whileTrue(sysId(false, Direction.FORWARD));
-        test.and(controllerDriver.menu()).and(controllerDriver.leftTrigger())
+        utilityMode.and(controllerDriver.menu()).and(controllerDriver.leftTrigger())
                 .whileTrue(sysId(false, Direction.REVERSE));
-
-    }
-
-    // =====================================================================
-    // LOGGING
-    // =====================================================================
-    /** Call every loop from Robot.robotPeriodic(), including at competition. */
-    public void updateLogging() {
-        healthTelemetry.publish();
-        moduleTelemetry.publish();
-        gyroTelemetry.publish();
-    }
-
-    // =====================================================================
-    // TUNING SUPPORT - Dashboard and SysId
-    // =====================================================================
-    /**
-     * Call every loop from Robot.robotPeriodic(). Does nothing unless Robot.TUNING is true.
-     * Applies changed tunables and publishes plot data under "Tune/Out/".
-     */
-    public void updateTuning() {
-        if (!Robot.TUNING) {
-            return;
-        }
-        teleopDriveStyle.applyChangedTunables();
-        tuningTelemetry.publish(teleopDriveStyle.operatorHeading());
-    }
-
-    /**
-     * Call every loop from Robot.disabledPeriodic().
-     * Motor configuration is only written while disabled, so it never interrupts driving.
-     */
-    public void updateWhileDisabled() {
-        currentLimits.applyPendingChanges();
-
     }
 
     /** Deferred so the chooser is read when the button is pressed, not when the binding is created. */
@@ -223,43 +222,62 @@ public class RobotContainer {
     }
 
     // =====================================================================
-    // AUTONOMOUS - Named commands and auto selection
+    // AUTONOMOUS
     // =====================================================================
-    /** Intake for autonomous only: stops waiting after a timeout and does not leave the rollers running. */
-
-    
     private void registerNamedCommands() {
-
+        // TODO: register the commands that PathPlanner autos refer to by name, for example:
+        // NamedCommands.registerCommand("intakeDeploy", intake.deployCommand());
     }
 
+    /** Called by Robot.autonomousInit(). Returns whichever auto is picked on the dashboard. */
     public Command getAutonomousCommand() {
         return autoChooser.getSelected();
     }
 
     // =====================================================================
-    // DISABLED BEHAVIOR
+    // CALLED BY Robot.java EVERY LOOP
     // =====================================================================
-    /** Idle while disabled so the configured neutral mode is applied to the drive motors. */
-    private void configureDisabledIdle() {
-        RobotModeTriggers.disabled().whileTrue(drivetrain.applyRequest(() -> idle).ignoringDisable(true).withName("DisabledIdle"));
+    /** Called from robotPeriodic(), including at competition. */
+    public void updateLogging() {
+        healthTelemetry.publish();
+        moduleTelemetry.publish();
+        gyroTelemetry.publish();
+    }
+
+    /**
+     * Called from robotPeriodic(). Does nothing unless Robot.TUNING is true.
+     * Applies changed tunables and publishes plot data under "Tune/Out/".
+     */
+    public void updateTuning() {
+        if (!Robot.TUNING) {
+            return;
+        }
+        teleopDriveStyle.applyChangedTunables();
+        tuningTelemetry.publish(teleopDriveStyle.operatorHeading());
+    }
+
+    /**
+     * Called from disabledPeriodic().
+     * Motor configuration is only written while disabled, so it never interrupts driving.
+     */
+    public void updateWhileDisabled() {
+        currentLimits.applyPendingChanges();
     }
 
     // =====================================================================
-    // SIMULATION - Sim-only initialization (at bottom)
+    // SIMULATION - only runs in the simulator
     // =====================================================================
-    
-    
     private void setupSimulation() {
-        // Simulation only: start somewhere the cameras can see tags
         drivetrain.resetPose(new Pose2d(2.0, 4.0, Rotation2d.ZERO)); // PLACEHOLDER: a spot facing tags
 
-        // Temporary sim-only binding that nudges the drivetrain estimate away from the truth        
+        // Temporary: nudges the drivetrain estimate 1 m away from the truth, to watch vision correct it
         controllerDriver.rightStick().onTrue(Commands.runOnce(() ->
-            drivetrain.resetPose(drivetrain.getState().Pose.plus(new Transform2d(1.0, 0.0, Rotation2d.ZERO)))));
+                drivetrain.resetPose(drivetrain.getState().Pose.plus(new Transform2d(1.0, 0.0, Rotation2d.ZERO)))));
     }
 
+
     /* Button press diagnosis: prints to console when a button is pressed, even while disabled. */
-    /*
+    
     private void configureButtonPrinter() {
         printButtons("Driver", controllerDriver);
         printButtons("Operator", controllerOperator);
@@ -290,5 +308,5 @@ public class RobotContainer {
             Commands.runOnce(() -> System.out.println(controller + " pressed: " + button))
                 .ignoringDisable(true));   // also prints while the robot is disabled
     }
-    */
+    
 }
